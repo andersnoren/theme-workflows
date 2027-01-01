@@ -1,0 +1,70 @@
+# Creates a GitHub release for a theme when a version tag, like v1.0.2, is pushed.
+# The notes are the changelog for that version in readme.txt, and the theme's zip is attached.
+#
+# Called from the release workflow in each theme's repo. See README.md.
+
+name: Theme release
+
+on:
+  workflow_call:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # Checks out the theme, not this repo.
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches the version in style.css
+        run: |
+          get_header() {
+            sed -n "s/^[[:space:]*]*$1:[[:space:]]*//p" style.css | head -n 1 | sed 's/[[:space:]]*$//'
+          }
+          version="$(get_header 'Version')"
+          name="$(get_header 'Theme Name')"
+          slug="$(get_header 'Text Domain')"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but the version in style.css is $version."
+            exit 1
+          fi
+          if [ -z "$name" ] || ! echo "$slug" | grep -Eq '^[a-z0-9-]+$'; then
+            echo "::error::style.css needs a theme name and a text domain."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          echo "SLUG=$slug" >> "$GITHUB_ENV"
+
+      - name: Get the release notes from readme.txt
+        run: |
+          awk -v heading="Version $VERSION (" '
+            { sub(/\r$/, "") }
+            index($0, heading) == 1 { found = 1; print > "/dev/stderr"; getline; next }
+            found && /^(Version |==)/ { exit }
+            found
+          ' readme.txt > "$RUNNER_TEMP/notes.md" 2> "$RUNNER_TEMP/heading.txt"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::There is no changelog for $VERSION in readme.txt."
+            exit 1
+          fi
+          if ! grep -Eq '\([0-9]{4}-[0-9]{2}-[0-9]{2}\)' "$RUNNER_TEMP/heading.txt"; then
+            echo "::error::The changelog for $VERSION in readme.txt has no date."
+            exit 1
+          fi
+
+      - name: Build the zip
+        run: |
+          git archive --format=zip --prefix="$SLUG/" -o "$RUNNER_TEMP/$SLUG.zip" HEAD
+          extra="$(unzip -Z1 "$RUNNER_TEMP/$SLUG.zip" | grep -E '/\.|^[^/]+/(README\.md|blueprints/)' || true)"
+          if [ -n "$extra" ]; then
+            echo "::error::These files should be left out of the zip with .gitattributes:" $extra
+            exit 1
+          fi
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/$SLUG.zip" --title "$NAME $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
