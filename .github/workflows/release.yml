@@ -80,6 +80,18 @@ jobs:
             mv "$RUNNER_TEMP/introduced.md" "$RUNNER_TEMP/notes.md"
           fi
 
+      - name: Add installation steps to the notes
+        run: |
+          # The notes can end with empty lines.
+          notes="$(cat "$RUNNER_TEMP/notes.md")"
+          {
+            echo "$notes"
+            echo
+            echo "## Installing"
+            echo
+            echo "Download \`$SLUG.zip\` below, not “Source code”, and upload it under Appearance → Themes → Add New → Upload Theme. WordPress will offer you an update when there’s a newer version on WordPress.org."
+          } > "$RUNNER_TEMP/notes.md"
+
       - name: Build the zip
         run: |
           git archive --format=zip --prefix="$SLUG/" -o "$RUNNER_TEMP/$SLUG.zip" HEAD

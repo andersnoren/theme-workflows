@@ -4,7 +4,7 @@ The shared GitHub Actions workflow for [my WordPress themes](https://andersnoren
 
 ## Release
 
-Creates a GitHub release when a version tag, like `v1.0.2`, is pushed to a theme’s repo. The release notes are the changelog for that version in `readme.txt`, and the theme’s zip is attached.
+Creates a GitHub release when a version tag, like `v1.0.2`, is pushed to a theme’s repo. The release notes are the changelog for that version in `readme.txt`, with installation steps below it, and the theme’s zip is attached.
 
 ### Add it to a theme
 
