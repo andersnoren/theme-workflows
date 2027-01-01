@@ -56,6 +56,8 @@ jobs:
           fi
           # Show HTML tags and CSS rules as code, or GitHub hides the tags and reads the rules as mentions.
           sed -i -E '/`/! s/<[^<>]+>|@(font-face|import|keyframes|media|supports)/`&`/g' "$RUNNER_TEMP/notes.md"
+          # Names in the changelog are usually from WordPress.org. Without the @, GitHub doesn't mention someone else.
+          sed -i -E '/`/! s/(^|[^[:alnum:]@])@([[:alnum:]])/\1\2/g' "$RUNNER_TEMP/notes.md"
 
       # Only for themes that were released elsewhere before they had releases on GitHub.
       - name: Introduce the first release
