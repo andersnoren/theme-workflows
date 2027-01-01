@@ -54,6 +54,8 @@ jobs:
             echo "::error::The changelog for $VERSION in readme.txt has no date."
             exit 1
           fi
+          # Show HTML tags and CSS rules as code, or GitHub hides the tags and reads the rules as mentions.
+          sed -i -E '/`/! s/<[^<>]+>|@(font-face|import|keyframes|media|supports)/`&`/g' "$RUNNER_TEMP/notes.md"
 
       # Only for themes that were released elsewhere before they had releases on GitHub.
       - name: Introduce the first release
