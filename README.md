@@ -40,6 +40,7 @@ Creates a GitHub release when a version tag, like `v1.0.2`, is pushed to a theme
    ```
 
 3. Commit both before tagging the version. The workflow only runs for tags on commits that include it, so older versions don’t get releases.
+4. The first time, push the branch before the tag. If both are in the same push, GitHub may not start the workflow.
 
 ### What the theme needs
 
