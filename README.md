@@ -54,6 +54,8 @@ Creates a GitHub release when a version tag, like `v1.0.2`, is pushed to a theme
 
 The workflow stops without creating a release if the tag and the version don’t match, if the changelog is missing or has no date, or if files that should be left out are in the zip.
 
+The first release in a repo gets a short introduction above the changelog, if the changelog has more than one version.
+
 ### If it stops
 
 Correct the theme, commit, and move the tag to the new commit:

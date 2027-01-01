@@ -55,6 +55,27 @@ jobs:
             exit 1
           fi
 
+      # Only for themes that were released elsewhere before they had releases on GitHub.
+      - name: Introduce the first release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          releases="$(gh release list --limit 1 --json tagName --jq length)"
+          versions="$(grep -c '^Version [0-9].* (' readme.txt)"
+          if [ "$releases" -eq 0 ] && [ "$versions" -gt 1 ]; then
+            date="$(grep -Eo '[0-9]{4}-[0-9]{2}-[0-9]{2}' "$RUNNER_TEMP/heading.txt" | head -n 1)"
+            {
+              echo "This is the first release of $NAME on GitHub. It’s the same version as on [WordPress.org](https://wordpress.org/themes/$SLUG/), from $date. Earlier versions are listed in the changelog in \`readme.txt\`."
+              echo
+              echo "If you installed the theme from WordPress.org, you already get updates in WordPress and don’t need to download it here."
+              echo
+              echo "## Changes in $VERSION"
+              echo
+              cat "$RUNNER_TEMP/notes.md"
+            } > "$RUNNER_TEMP/introduced.md"
+            mv "$RUNNER_TEMP/introduced.md" "$RUNNER_TEMP/notes.md"
+          fi
+
       - name: Build the zip
         run: |
           git archive --format=zip --prefix="$SLUG/" -o "$RUNNER_TEMP/$SLUG.zip" HEAD
